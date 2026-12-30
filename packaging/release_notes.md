@@ -11,7 +11,7 @@ You do not need to install .NET. The macOS builds are meant for macOS 15 or newe
 The macOS builds are not signed with an Apple developer certificate. If macOS blocks RePKG after a browser download, run this in the unpacked folder:
 
 ```sh
-xattr -d com.apple.quarantine RePKG
+xattr -d com.apple.quarantine repkg
 ```
 
 **Tested:** GitHub Actions ran each build on its own platform, listing and extracting a small generated package and converting RGBA8888, DXT1, DXT5, animated and video textures.

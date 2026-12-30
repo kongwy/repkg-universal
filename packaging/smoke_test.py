@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Runs a built RePKG binary on a small PKG made here and checks what it extracts.
 
-Usage: smoke_test.py path/to/RePKG
+Usage: smoke_test.py path/to/repkg
 """
 import json
 import os
@@ -103,13 +103,13 @@ def main():
     work = Path(tempfile.mkdtemp())
 
     # Run a lone copy with an empty environment, so nothing beside it and no installed .NET can help.
-    binary = work / "bin" / "RePKG"
+    binary = work / "bin" / "repkg"
     binary.parent.mkdir()
     shutil.copy2(built, binary)
     env = {"HOME": str(work), "PATH": "/usr/bin:/bin", "DOTNET_ROOT": "/nonexistent", "LANG": "en_US.UTF-8"}
 
     def run(*args):
-        print("$ RePKG", *args, flush=True)
+        print("$ repkg", *args, flush=True)
         done = subprocess.run([binary, *args], cwd=work, env=env, text=True, encoding="utf-8",
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
         print(done.stdout, flush=True)

@@ -21,6 +21,9 @@ dotnet publish RePKG -c Release -r "$rid" --self-contained true \
     ${options[@]+"${options[@]}"} \
     -o "Publish/$name"
 
+# Commands are lowercase on macOS and Linux
+mv "Publish/$name/RePKG" "Publish/$name/repkg"
+
 # Licences of RePKG and of the .NET runtime inside the binary.
 # publish already copies RePKG's own THIRD-PARTY-NOTICES.txt.
 cp LICENSE "Publish/$name/"

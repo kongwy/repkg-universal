@@ -23,12 +23,14 @@
 | `RePKG-macos-x64.zip` | Intel 芯片的 Mac |
 | `RePKG-linux-x64.tar.gz` | 64 位 x86 Linux，需要 glibc，不支持 Alpine |
 
+程序名是小写的 `repkg`，用法和原版相同，例如 `./repkg extract scene.pkg`。
+
 不需要安装 .NET。.NET 10 官方支持 macOS 15 及更新版本。
 
 macOS 版没有 Apple 开发者签名。如果 macOS 拦截浏览器下载的文件，在解压后的文件夹里运行：
 
 ```sh
-xattr -d com.apple.quarantine RePKG
+xattr -d com.apple.quarantine repkg
 ```
 
 ## 发布新版本
@@ -36,6 +38,8 @@ xattr -d com.apple.quarantine RePKG
 1. 在 Actions 里打开 **Release**，点 **Run workflow**。
 2. 三个平台都编译成功并通过测试后，会生成一个 release 草稿。任何一个失败都不会有草稿。
 3. 在 Releases 页面检查草稿，点 **Publish release**。
+
+公开之前再次运行 **Release**，会用新的草稿替换旧的草稿，在旧草稿里手动改过的文字不会保留。
 
 版本号自动生成，格式是原版版本号加上这里的修订号，例如 `v0.4.0-r1`、`v0.4.0-r2`。
 
