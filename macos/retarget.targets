@@ -1,0 +1,16 @@
+<Project>
+    <!--
+        Upstream targets .NET Framework (net472), which only runs on Windows.
+        On other systems, build those projects for modern .NET instead.
+        If upstream moves to modern .NET itself, the condition stops matching and this does nothing.
+    -->
+    <PropertyGroup Condition="$(TargetFramework.StartsWith('net4')) And !$([MSBuild]::IsOSPlatform('Windows'))">
+        <TargetFramework>net10.0</TargetFramework>
+        <RePKGRetargeted>true</RePKGRetargeted>
+    </PropertyGroup>
+
+    <!-- Part of modern .NET already; the explicit reference only applies to .NET Framework -->
+    <ItemGroup Condition="'$(RePKGRetargeted)' == 'true'">
+        <Reference Remove="Microsoft.CSharp" />
+    </ItemGroup>
+</Project>

@@ -1,0 +1,50 @@
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: '17 3 * * 1' # Mondays, 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: sync-upstream
+
+jobs:
+  # Fails here, visibly, if upstream no longer merges cleanly.
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.merge.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+      - id: merge
+        run: macos/merge_upstream.sh
+
+  # Builds and tests the merged result before anything is pushed.
+  build:
+    needs: check
+    if: needs.check.outputs.sha != ''
+    uses: ./.github/workflows/macos.yml
+    with:
+      upstream_sha: ${{ needs.check.outputs.sha }}
+
+  push:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+          fetch-depth: 0
+      - env:
+          UPSTREAM_SHA: ${{ needs.check.outputs.sha }}
+        run: |
+          macos/merge_upstream.sh "$UPSTREAM_SHA"
+          git push origin HEAD:master
