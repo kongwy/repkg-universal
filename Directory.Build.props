@@ -1,6 +1,6 @@
 <Project>
-    <!-- Fork only: hooks in macos/retarget.targets so that no upstream file has to change. See macos/README.md -->
+    <!-- Fork only: hooks in packaging/retarget.targets so that no upstream file has to change. See packaging/README.md -->
     <PropertyGroup>
-        <BeforeTargetFrameworkInferenceTargets>$(MSBuildThisFileDirectory)macos/retarget.targets</BeforeTargetFrameworkInferenceTargets>
+        <BeforeTargetFrameworkInferenceTargets>$(MSBuildThisFileDirectory)packaging/retarget.targets</BeforeTargetFrameworkInferenceTargets>
     </PropertyGroup>
 </Project>

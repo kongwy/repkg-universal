@@ -1,0 +1,39 @@
+name: Release
+
+# Builds and tests every platform, then prepares a draft release with the files.
+# Nothing is public until the draft is published on the Releases page.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+
+  # Runs only if every platform was built and passed its tests.
+  draft:
+    needs: build
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          pattern: RePKG-*
+          merge-multiple: true
+          skip-decompress: true
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: packaging/draft_release.sh files

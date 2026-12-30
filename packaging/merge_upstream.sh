@@ -32,7 +32,7 @@ if ! git merge --no-edit -m "Merge upstream ${sha:0:7}" "$sha"; then
         git diff --name-only --diff-filter=U | sed 's/^/- /'
     } >> "$summary"
     git merge --abort || true
-    echo "::error::Upstream ${sha:0:7} needs a manual merge, see macos/README.md"
+    echo "::error::Upstream ${sha:0:7} needs a manual merge, see packaging/README.md"
     exit 1
 fi
 

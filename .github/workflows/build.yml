@@ -1,0 +1,69 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      upstream_sha:
+        description: Upstream commit to merge (locally, not pushed) before building
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.rid }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: osx-arm64
+            os: macos-latest
+            package: RePKG-macos-arm64.zip
+          - rid: osx-x64
+            os: macos-26-intel
+            package: RePKG-macos-x64.zip
+          - rid: linux-x64
+            os: ubuntu-latest
+            package: RePKG-linux-x64.tar.gz
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Merge upstream commit
+        if: inputs.upstream_sha != ''
+        env:
+          UPSTREAM_SHA: ${{ inputs.upstream_sha }}
+        run: packaging/merge_upstream.sh "$UPSTREAM_SHA"
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build and pack
+        run: packaging/build.sh ${{ matrix.rid }}
+
+      - name: Test the packed file
+        run: |
+          uname -sm
+          packaging/test_package.sh Publish/${{ matrix.package }}
+
+      - name: Test on Debian without extra libraries
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm --network none -v "$PWD:/src:ro" python:3-slim \
+            /src/packaging/test_package.sh /src/Publish/${{ matrix.package }}
+
+      # Already packed, with the executable bit inside; do not zip again
+      - uses: actions/upload-artifact@v7
+        with:
+          path: Publish/${{ matrix.package }}
+          archive: false
+          if-no-files-found: error

@@ -27,9 +27,9 @@ def lz4_literals(data):
     return b"\xf0" + b"\xff" * (rest // 255) + bytes([rest % 255]) + data
 
 
-def tex(fmt, container, width, height, data, lz4=False):
+def tex(fmt, container, width, height, data, lz4=False, flags=0):
     out = b"TEXV0005\0TEXI0001\0"
-    out += i32(fmt, 0, width, height, width, height, 0)
+    out += i32(fmt, flags, width, height, width, height, 0)
     out += container + b"\0" + i32(1)  # one image
     if container == b"TEXB0003":
         out += i32(-1)  # no embedded image format, raw pixels
@@ -38,6 +38,14 @@ def tex(fmt, container, width, height, data, lz4=False):
         out += i32(int(lz4), len(data))
         data = lz4_literals(data) if lz4 else data
     return out + i32(len(data)) + data
+
+
+def gif_frames(size, positions):
+    """Frame list that cuts square frames out of a sprite sheet."""
+    out = b"TEXS0003\0" + i32(len(positions), size, size)
+    for x, y in positions:
+        out += struct.pack("<i7f", 0, 0.1, x, y, size, 0, 0, size)
+    return out
 
 
 def pkg(entries):
@@ -114,6 +122,8 @@ def main():
 
     pixels = bytes((x * 16, y * 16, 128, 255 - x)[c] for y in range(16) for x in range(16) for c in range(4))
     red_block = struct.pack("<HHI", 0xF800, 0xF800, 0)  # DXT1, 4x4, all red
+    red_block5 = b"\xff\xff" + bytes(6) + red_block  # the same in DXT5, opaque
+    video = b"\0\0\0\x18ftypmp42" + bytes(range(64))
     project = work / "wallpapers" / "123456"
     project.mkdir(parents=True)
     (project / "project.json").write_text(json.dumps({"title": "测试 wallpaper", "preview": "preview.jpg"}), "utf-8")
@@ -123,6 +133,9 @@ def main():
         "materials/plain.tex": tex(0, b"TEXB0001", 16, 16, pixels),
         "materials/nested/lz4.tex": tex(0, b"TEXB0003", 16, 16, pixels, lz4=True),
         "materials/dxt1.tex": tex(7, b"TEXB0002", 4, 4, red_block),
+        "materials/dxt5.tex": tex(4, b"TEXB0003", 4, 4, red_block5, lz4=True),
+        "materials/animated.tex": tex(0, b"TEXB0003", 16, 16, pixels, flags=4) + gif_frames(8, [(0, 0), (8, 0), (8, 8)]),
+        "materials/video.tex": tex(0, b"TEXB0003", 16, 16, video, flags=32),
     }))
 
     listing = run("info", "-e", "-p", "*", "wallpapers").stdout
@@ -135,6 +148,12 @@ def main():
     assert png_rgba(out / "materials/plain.png") == (16, 16, pixels)
     assert png_rgba(out / "materials/nested/lz4.png") == (16, 16, pixels)
     assert png_rgba(out / "materials/dxt1.png") == (4, 4, b"\xff\x00\x00\xff" * 16)
+    assert png_rgba(out / "materials/dxt5.png") == (4, 4, b"\xff\x00\x00\xff" * 16)
+    # Upstream 0.4.0 saves animations as GIF data in a file named .png; accept .gif too, should that change.
+    gif = next(f for f in (out / "materials").glob("animated.*") if f.suffix in (".gif", ".png")).read_bytes()
+    assert gif[:6] == b"GIF89a" and struct.unpack("<HH", gif[6:10]) == (8, 8)
+    assert gif.count(b"\x21\xf9\x04") == 3, "expected 3 GIF frames"
+    assert (out / "materials/video.mp4").read_bytes() == video
     assert json.loads((out / "materials/plain.tex-json").read_text("utf-8"))
 
     shutil.rmtree(work)

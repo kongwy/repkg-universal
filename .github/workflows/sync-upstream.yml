@@ -23,13 +23,13 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: merge
-        run: macos/merge_upstream.sh
+        run: packaging/merge_upstream.sh
 
   # Builds and tests the merged result before anything is pushed.
   build:
     needs: check
     if: needs.check.outputs.sha != ''
-    uses: ./.github/workflows/macos.yml
+    uses: ./.github/workflows/build.yml
     with:
       upstream_sha: ${{ needs.check.outputs.sha }}
 
@@ -46,5 +46,5 @@ jobs:
       - env:
           UPSTREAM_SHA: ${{ needs.check.outputs.sha }}
         run: |
-          macos/merge_upstream.sh "$UPSTREAM_SHA"
+          packaging/merge_upstream.sh "$UPSTREAM_SHA"
           git push origin HEAD:master
